@@ -623,6 +623,30 @@ function preencherTexto(texto, ctx) {
     .replace(/[ \t]+\n/g, '\n')
 }
 
+// Numero da opcao no inicio da linha do menu: "*1️⃣ COMERCIAL*", "🔟 ...", "1 - ...", "1) ...", "1. ..."
+function numeroDaOpcao(linha) {
+  const t = String(linha).replace(/^[\s*_~]+/, '')
+  if (t.startsWith('🔟')) return '10'
+  const m = t.match(/^(\d{1,2})(?:️?⃣|\s*[.)\-–:]\s)/)
+  return m ? m[1] : null
+}
+
+// Tira do menu as opcoes desativadas ou removidas no painel, junto com a
+// linha de descricao que vem logo abaixo, ate a proxima linha em branco.
+function menuComSetoresAtivos(texto) {
+  const setores = config.setores || {}
+  const ativa = (k) => setores[k] && setores[k].ativo !== false
+  const saida = []
+  let pulando = false
+  for (const linha of String(texto || '').split('\n')) {
+    const k = numeroDaOpcao(linha)
+    if (k) pulando = !ativa(k)
+    else if (!linha.trim()) pulando = false
+    if (!pulando) saida.push(linha)
+  }
+  return saida.join('\n').replace(/\n{3,}/g, '\n\n')
+}
+
 function semAcento(t) {
   return String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim()
 }
@@ -953,7 +977,7 @@ async function iniciar() {
         // Cliente pediu o menu de volta ("menu", "0", "voltar"...)
         if (voltarAoMenu || conversa.menuPendente) {
           if (conversa.humano) mudarAtendimento(conversa, false)
-          await enviarAutomatico(de, { text: preencherTexto(config.menu, { nome }) })
+          await enviarAutomatico(de, { text: preencherTexto(menuComSetoresAtivos(config.menu), { nome }) })
           conversa.menuPendente = false
           salvarAtendimentos()
           dados.menus = (dados.menus || 0) + 1
@@ -996,7 +1020,7 @@ async function iniciar() {
         }
 
         if (!ultimo || agora - ultimo >= TEMPO_INATIVIDADE) {
-          await enviarAutomatico(de, { text: preencherTexto(config.menu, { nome }) })
+          await enviarAutomatico(de, { text: preencherTexto(menuComSetoresAtivos(config.menu), { nome }) })
           dados.menus = (dados.menus || 0) + 1
           registrar('menu', nome, '')
           console.log('   [->] enviou o menu')
