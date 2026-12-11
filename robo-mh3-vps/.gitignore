@@ -1,0 +1,55 @@
+# ============================================================
+#  ROBO MH3 - arquivos que NAO sobem para o git / VPS
+# ============================================================
+
+# --- Dependencias (a VPS reinstala com "npm install") ---
+node_modules/
+
+# --- Logs ---
+log.txt
+*.log
+logs/
+
+# --- Backups e versoes antigas do codigo ---
+*.backup*
+*.anterior
+*.quebrado
+*.tmp
+bot_MH3_CORRIGIDO.js
+backup-antes-do-botao-qr/
+Robo-MH3-Corrigido-Com-QR/
+Atualizacao-Robo-MH3-QR-v2/
+Atualizacao-Robo-MH3-QR-v3/
+
+# --- Backups de sessoes antigas ---
+sessao-backup-*/
+
+# --- Coisas so do Windows (na VPS quem cuida e o PM2) ---
+*.cmd
+*.bat
+*.vbs
+MONITOR_24H/
+instalar_correcao_405_mh3.js
+instalar_reparo_mh3.js
+
+# --- Pagina do navegador salva por engano ---
+Gerar novo QR Code.html
+Gerar novo QR Code_files/
+
+# --- Textos de instrucao antigos ---
+LEIA-ME.txt
+LEIA_PRIMEIRO*.txt
+
+# --- Pacote ja gerado para a VPS ---
+robo-mh3-vps/
+*.tar.gz
+
+# ============================================================
+#  DADOS SENSIVEIS - nunca subir para o git (GitHub etc.)
+#  Estes SAO necessarios na VPS: envie direto com scp.
+# ============================================================
+sessao/
+config.json
+dados.json
+atendimento-humano.json
+versao-wa.json

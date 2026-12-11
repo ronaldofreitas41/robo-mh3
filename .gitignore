@@ -1,0 +1,13 @@
+./robo-mh3
+robo-mh3/log.txt
+
+# Local credentials, sessions, and runtime data
+**/sessao/
+**/sessao-backup-*/
+**/config.json
+**/config.json.*
+**/dados.json
+**/atendimento-humano.json
+**/versao-wa.json
+**/log.txt
+**/*.log

@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robô de Atendimento — MH3</title>
+<style>
+  :root{
+    --escuro:#0f172a; --escuro-2:#17233c; --escuro-3:#1e293b;
+    --laranja:#f97316; --laranja-forte:#ea580c;
+    --fundo:#eef1f6; --branco:#ffffff; --linha:#e2e8f0;
+    --tinta:#0f172a; --tinta-2:#475569; --tinta-3:#94a3b8;
+    --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100;
+    --bom:#16a34a; --ruim:#dc2626;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--fundo);color:var(--tinta);
+    font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+
+  /* ---------- LOGIN ---------- */
+  #login{position:fixed;inset:0;background:var(--escuro);display:none;
+    align-items:center;justify-content:center;z-index:50;padding:20px}
+  #login .caixa{background:var(--branco);border-radius:16px;padding:34px;width:100%;max-width:380px;
+    box-shadow:0 20px 50px rgba(0,0,0,.35)}
+  #login h2{margin:0 0 6px;font-size:20px}
+  #login p{margin:0 0 22px;color:var(--tinta-2);font-size:14px}
+  #login input{width:100%;padding:12px 14px;border:1px solid var(--linha);border-radius:10px;font:inherit;margin-bottom:14px}
+  #login button{width:100%;padding:12px;background:var(--laranja);color:#fff;border:0;border-radius:10px;
+    font:inherit;font-weight:700;cursor:pointer}
+  #login button:hover{background:var(--laranja-forte)}
+  #loginErro{color:var(--ruim);font-size:13px;min-height:18px;margin-bottom:6px}
+
+  /* ---------- CABEÇALHO ---------- */
+  .topo{background:var(--escuro);color:#fff}
+  .topo-in{max-width:1040px;margin:0 auto;padding:14px 22px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+  .marca{display:flex;align-items:center;gap:11px;min-width:190px}
+  .logo{width:38px;height:38px;border-radius:50%;background:var(--escuro-3);color:var(--laranja);
+    display:grid;place-items:center;font-weight:800;font-size:13px;border:1px solid #2c3b52}
+  .marca b{display:block;font-size:15px;line-height:1.2}
+  .marca span{display:block;font-size:10.5px;color:var(--tinta-3);letter-spacing:.06em;text-transform:uppercase;margin-top:2px}
+  nav{display:flex;gap:5px;flex:1;flex-wrap:wrap}
+  nav button{background:transparent;border:0;color:#cbd5e1;font:inherit;font-size:14px;font-weight:600;
+    padding:8px 15px;border-radius:8px;cursor:pointer}
+  nav button:hover{background:var(--escuro-3);color:#fff}
+  nav button.ativo{background:var(--laranja);color:#fff}
+  .topo-dir{display:flex;align-items:center;gap:14px;font-size:13px}
+  .usuario{color:#cbd5e1;display:flex;align-items:center;gap:6px}
+  .versao{color:#64748b;font-size:11.5px}
+  .link{color:var(--laranja);text-decoration:none;font-weight:700;cursor:pointer;background:0;border:0;font:inherit;font-size:13px}
+  .link:hover{text-decoration:underline}
+
+  /* ---------- CORPO ---------- */
+  .wrap{max-width:1040px;margin:0 auto;padding:22px 22px 90px}
+  .hero{background:linear-gradient(135deg,var(--escuro-2),var(--escuro));color:#fff;
+    border-radius:16px;padding:30px 32px;margin-bottom:20px}
+  .hero .etiqueta{color:var(--laranja);font-size:11.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase}
+  .hero h1{margin:9px 0 8px;font-size:29px;letter-spacing:-.02em}
+  .hero p{margin:0 0 20px;color:#cbd5e1;font-size:14.5px;max-width:620px}
+  .hero .botoes{display:flex;gap:11px;flex-wrap:wrap}
+  .bt{border:0;border-radius:9px;padding:11px 19px;font:inherit;font-weight:700;font-size:14px;cursor:pointer}
+  .bt-laranja{background:var(--laranja);color:#fff}
+  .bt-laranja:hover{background:var(--laranja-forte)}
+  .bt-escuro{background:var(--escuro-3);color:#fff;border:1px solid #334155}
+  .bt-escuro:hover{background:#243247}
+
+  .grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(232px,1fr));gap:14px;margin-bottom:20px}
+  .cartao{background:var(--branco);border:1px solid var(--linha);border-radius:13px;padding:17px 19px;
+    display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  .cartao .rot{font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--tinta-3)}
+  .cartao .val{font-size:20px;font-weight:700;margin-top:5px;letter-spacing:-.01em}
+  .cartao .obs{font-size:12.5px;color:var(--tinta-2);margin-top:3px}
+  .icone{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;font-size:16px;flex:none}
+
+  .bloco{background:var(--branco);border:1px solid var(--linha);border-radius:13px;padding:22px;margin-bottom:16px}
+  .bloco h2{font-size:16px;margin:0 0 4px;letter-spacing:-.01em}
+  .bloco .dica{font-size:13px;color:var(--tinta-2);margin:0 0 18px}
+
+  .barras{display:flex;flex-direction:column;gap:13px}
+  .barra-linha{display:grid;grid-template-columns:150px 1fr 46px;align-items:center;gap:12px}
+  .barra-nome{font-size:13px;color:var(--tinta-2);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .trilho{display:block;background:var(--fundo);border-radius:4px;height:14px;overflow:hidden}
+  .preenche{display:block;height:100%;border-radius:0 4px 4px 0;min-width:4px;transition:width .35s}
+  .barra-valor{font-size:14px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+
+  label{display:block;font-size:13px;font-weight:600;color:var(--tinta-2);margin:15px 0 5px}
+  input[type=text],input[type=number],input[type=password],textarea{
+    width:100%;padding:10px 12px;border:1px solid var(--linha);border-radius:9px;
+    background:var(--branco);font:inherit;font-size:14px;color:var(--tinta)}
+  input:focus,textarea:focus{outline:2px solid var(--laranja);outline-offset:-1px;border-color:var(--laranja)}
+  textarea{min-height:130px;resize:vertical;line-height:1.55}
+  .duas{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .dias{display:flex;gap:7px;flex-wrap:wrap;margin-top:6px}
+  .dias label{display:flex;align-items:center;gap:6px;margin:0;padding:8px 12px;border:1px solid var(--linha);
+    border-radius:9px;cursor:pointer;font-weight:600;color:var(--tinta);background:var(--branco)}
+  .check{display:flex;align-items:flex-start;gap:9px;margin-top:14px;font-size:13.5px;color:var(--tinta-2)}
+  .check input{width:17px;height:17px;margin-top:1px;flex:none;accent-color:var(--laranja)}
+  .setor{border:1px solid var(--linha);border-left-width:4px;border-radius:11px;padding:18px 20px;margin-bottom:14px}
+  .setor h3{font-size:14.5px;margin:0 0 2px}
+  .setor .quem{font-size:12.5px;color:var(--tinta-3);margin-bottom:6px}
+
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th{text-align:left;color:var(--tinta-3);font-weight:700;font-size:11px;letter-spacing:.07em;
+    text-transform:uppercase;padding:0 8px 9px;border-bottom:1px solid var(--linha)}
+  td{padding:11px 8px;border-bottom:1px solid var(--linha);color:var(--tinta-2)}
+  tr:last-child td{border-bottom:0}
+  td:first-child{color:var(--tinta);font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+  .vazio{color:var(--tinta-3);font-size:13.5px;padding:22px 0;text-align:center}
+
+  .rodape{position:fixed;left:0;right:0;bottom:0;background:var(--branco);border-top:1px solid var(--linha);
+    padding:13px 22px;display:none;align-items:center;gap:15px;justify-content:center;
+    box-shadow:0 -3px 18px rgba(15,23,42,.07);z-index:20}
+  .aviso{font-size:13.5px;color:var(--tinta-2)}
+  .aviso.ok{color:var(--bom);font-weight:700}
+  .aviso.erro{color:var(--ruim);font-weight:700}
+
+  .faixa{border-radius:11px;padding:13px 17px;font-size:13.5px;margin-bottom:16px;display:flex;gap:10px;align-items:flex-start}
+  .faixa-erro{background:#fef2f2;border:1px solid #fecaca;color:#991b1b}
+  .faixa-atencao{background:#fffbeb;border:1px solid #fde68a;color:#92400e}
+  .faixa-pausado{background:#dc2626;border:1px solid #b91c1c;color:#fff;align-items:center;
+    padding:15px 19px;box-shadow:0 3px 14px rgba(220,38,38,.28)}
+  .faixa-pausado b{font-size:15px}
+  .faixa-pausado .bt-ligar{margin-left:auto;background:#fff;color:#b91c1c;border:0;border-radius:9px;
+    padding:9px 18px;font:inherit;font-weight:800;font-size:13.5px;cursor:pointer;flex:none}
+  .faixa-pausado .bt-ligar:hover{background:#fef2f2}
+  .pisca{animation:pisca 1.6s ease-in-out infinite}
+  @keyframes pisca{0%,100%{opacity:1}50%{opacity:.45}}
+  .qr{text-align:center;padding:8px 0 4px}
+  .qr img{width:290px;height:290px;border:1px solid var(--linha);border-radius:13px;background:#fff}
+  .chave{display:flex;align-items:center;gap:13px;background:rgba(255,255,255,.07);
+    border:1px solid rgba(255,255,255,.14);border-radius:11px;padding:13px 17px;margin-bottom:20px}
+  .chave .txt{flex:1}
+  .chave .txt b{display:block;font-size:14.5px}
+  .chave .txt span{font-size:12.5px;color:#94a3b8}
+  .interruptor{width:52px;height:29px;border-radius:999px;background:#475569;border:0;cursor:pointer;
+    position:relative;flex:none;transition:background .2s;padding:0}
+  .interruptor::after{content:'';position:absolute;top:3px;left:3px;width:23px;height:23px;border-radius:50%;
+    background:#fff;transition:transform .2s}
+  .interruptor.on{background:var(--bom)}
+  .interruptor.on::after{transform:translateX(23px)}
+  .selo{font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;
+    padding:4px 10px;border-radius:999px;flex:none}
+  .selo-on{background:rgba(22,163,74,.2);color:#4ade80}
+  .selo-off{background:rgba(220,38,38,.2);color:#fca5a5}
+  .setor.off{opacity:.55}
+  .setor.off h3::after{content:' — desativado';color:var(--ruim);font-weight:600;font-size:12.5px}
+  .bt-fino{background:var(--branco);border:1px dashed var(--tinta-3);color:var(--tinta-2);
+    border-radius:11px;padding:13px 18px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;width:100%}
+  .bt-fino:hover{border-color:var(--laranja);color:var(--laranja);border-style:solid}
+  .bt-remover{background:transparent;border:0;color:var(--ruim);font:inherit;font-size:12.5px;
+    font-weight:700;cursor:pointer;padding:4px 8px;border-radius:7px}
+  .bt-remover:hover{background:#fef2f2}
+  .setor-topo{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  .tres{display:grid;grid-template-columns:80px 1fr 1fr;gap:14px}
+  .etiquetas{background:#f8fafc;border:1px solid var(--linha);border-radius:10px;
+    padding:11px 14px;font-size:12.5px;color:var(--tinta-2);margin-bottom:12px;line-height:1.8}
+  .etiquetas b{display:block;color:var(--tinta);margin-bottom:3px;font-size:12.5px}
+  .etiquetas code{background:#fff7ed;color:#c2410c;border:1px solid #fed7aa;border-radius:5px;
+    padding:2px 6px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;font-weight:700}
+  .vista{display:none}
+  .vista.ativa{display:block}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login">
+  <div class="caixa">
+    <h2>Painel do Robô</h2>
+    <p>Digite a senha para continuar.</p>
+    <input type="password" id="senhaLogin" placeholder="Senha" autocomplete="current-password">
+    <div id="loginErro"></div>
+    <button onclick="entrar()">Entrar</button>
+  </div>
+</div>
+
+<!-- CABEÇALHO -->
+<div class="topo">
+  <div class="topo-in">
+    <div class="marca">
+      <div class="logo" id="logoTexto">MH3</div>
+      <div>
+        <b>Robô de Atendimento</b>
+        <span id="marcaEmpresa">MH3</span>
+      </div>
+    </div>
+    <nav>
+      <button class="ativo" data-vista="inicio">Início</button>
+      <button data-vista="mensagens">Mensagens</button>
+      <button data-vista="setores">Setores</button>
+      <button data-vista="ajustes">Ajustes</button>
+    </nav>
+    <div class="topo-dir">
+      <span class="usuario">👤 <span id="nomeUsuario">Noninho</span></span>
+      <span class="versao" id="versao"></span>
+      <button class="link" onclick="sair()" id="btSair" style="display:none">Sair</button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <div id="faixas"></div>
+
+  <!-- ================= INÍCIO ================= -->
+  <div class="vista ativa" id="v-inicio">
+    <div class="hero">
+      <div class="etiqueta" id="heroEtiqueta">MH3 · ATENDIMENTO AUTOMÁTICO</div>
+      <h1>Robô de Atendimento</h1>
+      <p>O menu sai sozinho, o cliente escolhe o setor e a resposta vai na hora.
+         O responsável é avisado no WhatsApp dele. Tudo se configura aqui.</p>
+      <div class="chave">
+        <button class="interruptor" id="interruptor" onclick="alternar()" aria-label="Ligar ou pausar o atendimento"></button>
+        <div class="txt">
+          <b id="chaveTitulo">Atendimento automático</b>
+          <span id="chaveObs">carregando…</span>
+        </div>
+        <span class="selo" id="chaveSelo">—</span>
+      </div>
+      <div class="botoes">
+        <button class="bt bt-laranja" onclick="irPara('mensagens')">Editar mensagens</button>
+        <button class="bt bt-escuro" onclick="irPara('setores')">Setores e responsáveis</button>
+        <button class="bt bt-escuro" id="btNovoQR" onclick="gerarNovoQR()">Gerar novo QR Code</button>
+      </div>
+    </div>
+
+    <div id="cardQR" class="bloco" style="display:none">
+      <h2>Conectar ao WhatsApp</h2>
+      <p class="dica">No celular do robô: <b>WhatsApp &rsaquo; Ajustes &rsaquo; Aparelhos conectados
+        &rsaquo; Conectar um aparelho</b> — e aponte a câmera para o código.</p>
+      <div class="qr"><img id="imgQR" alt="QR Code para conectar"></div>
+      <p class="dica" style="text-align:center;margin:14px 0 0">
+        O código se renova sozinho. Assim que conectar, esta caixa some.</p>
+    </div>
+
+    <div class="grade">
+      <div class="cartao">
+        <div>
+          <div class="rot">Situação</div>
+          <div class="val" id="cSituacao">—</div>
+          <div class="obs" id="cSituacaoObs">verificando</div>
+        </div>
+        <div class="icone" id="cSituacaoIcone" style="background:#f1f5f9">•</div>
+      </div>
+      <div class="cartao">
+        <div>
+          <div class="rot">Atendimentos</div>
+          <div class="val" id="cTotal">0</div>
+          <div class="obs">setores escolhidos</div>
+        </div>
+        <div class="icone" style="background:#eff6ff;color:#2a78d6">▤</div>
+      </div>
+      <div class="cartao">
+        <div>
+          <div class="rot">Menus enviados</div>
+          <div class="val" id="cMenus">0</div>
+          <div class="obs">clientes recebidos</div>
+        </div>
+        <div class="icone" style="background:#fff7ed;color:#eb6834">☰</div>
+      </div>
+      <div class="cartao">
+        <div>
+          <div class="rot">Fora do horário</div>
+          <div class="val" id="cAusencias">0</div>
+          <div class="obs" id="cHorario">—</div>
+        </div>
+        <div class="icone" style="background:#ecfdf5;color:#1baf7a">◷</div>
+      </div>
+    </div>
+
+    <div class="bloco">
+      <h2>Atendimentos por setor</h2>
+      <p class="dica">Quantos clientes escolheram cada opção do menu.</p>
+      <div class="barras" id="barras"></div>
+    </div>
+
+    <div class="bloco">
+      <h2>Recentes</h2>
+      <p class="dica">Os últimos clientes que o robô atendeu.</p>
+      <div id="eventos"></div>
+      <button class="bt bt-escuro" style="margin-top:16px;font-size:13px;padding:9px 16px" onclick="zerar()">
+        Zerar contadores e histórico</button>
+    </div>
+  </div>
+
+  <!-- ================= MENSAGENS ================= -->
+  <div class="vista" id="v-mensagens">
+    <div class="bloco">
+      <h2>Menu de entrada</h2>
+      <p class="dica">É a primeira coisa que o cliente recebe. Mantenha os números 1, 2, 3 e 4
+         no texto — são eles que o cliente vai digitar.</p>
+      <div class="etiquetas">
+        <b>Etiquetas que o robô troca sozinho:</b>
+        <code>{saudacao}</code> vira Bom dia, Boa tarde ou Boa noite conforme a hora ·
+        <code>{nome}</code> vira o primeiro nome do cliente ·
+        <code>{empresa}</code> vira o nome da empresa
+      </div>
+      <textarea id="menu"></textarea>
+      <button class="bt bt-escuro" style="margin-top:14px;font-size:13.5px;padding:10px 17px"
+        onclick="montarMenu()">✨ Montar o menu com os setores ativos</button>
+      <p class="dica" style="margin:10px 0 0">Reescreve o texto acima a partir dos setores cadastrados.
+         Útil depois de adicionar ou remover uma opção.</p>
+    </div>
+    <div class="bloco">
+      <h2>Fora do horário</h2>
+      <p class="dica">Enviada quando alguém escreve fora do horário de atendimento.
+         As mesmas etiquetas valem aqui.</p>
+      <textarea id="ausencia"></textarea>
+    </div>
+  </div>
+
+  <!-- ================= SETORES ================= -->
+  <div class="vista" id="v-setores">
+    <div class="bloco">
+      <h2>Setores e responsáveis</h2>
+      <p class="dica">O que o cliente recebe ao escolher cada número, e para quem vai o aviso.
+         Pode ter quantas opções você quiser.</p>
+      <div id="setores"></div>
+      <button class="bt-fino" onclick="adicionarSetor()">+ Adicionar opção ao menu</button>
+    </div>
+  </div>
+
+  <!-- ================= AJUSTES ================= -->
+  <div class="vista" id="v-ajustes">
+    <div class="bloco">
+      <h2>Horário de atendimento</h2>
+      <p class="dica">Fora dessa faixa, o robô manda o aviso de ausência no lugar do menu.</p>
+      <div class="duas">
+        <div><label>Abre às</label><input type="number" id="abre" min="0" max="23"></div>
+        <div><label>Fecha às</label><input type="number" id="fecha" min="0" max="23"></div>
+      </div>
+      <label>Dias que atende</label>
+      <div class="dias" id="dias"></div>
+    </div>
+
+    <div class="bloco">
+      <h2>Comportamento</h2>
+      <p class="dica">Quanto tempo o robô espera antes de agir de novo com a mesma pessoa.</p>
+      <div class="duas">
+        <div>
+          <label>Menu reaparece depois de (horas)</label>
+          <input type="number" id="horasMenu" min="0" step="1">
+        </div>
+        <div>
+          <label>Não repetir aviso ao responsável por (horas)</label>
+          <input type="number" id="horasAviso" min="0" step="1">
+        </div>
+      </div>
+      <label>Palavras que trazem o menu de volta
+        <span style="font-weight:500;color:var(--tinta-3)">— separadas por vírgula</span></label>
+      <input type="text" id="palavras" placeholder="menu, 0, voltar, opcoes, inicio">
+      <p class="dica" style="margin:7px 0 0">Vale só quando o cliente digitar <i>exatamente</i> uma
+         dessas palavras. É de propósito: assim o robô não interrompe uma conversa de verdade
+         só porque alguém escreveu "menu" no meio de uma frase.</p>
+      <div class="check">
+        <input type="checkbox" id="avisar">
+        <label for="avisar" style="margin:0">Avisar o responsável no WhatsApp dele quando chegar cliente do setor</label>
+      </div>
+    </div>
+
+    <div class="bloco">
+      <h2>Identificação e senha</h2>
+      <p class="dica">A senha protege este painel. Deixe em branco para abrir sem pedir nada.</p>
+      <label>Nome da empresa</label>
+      <input type="text" id="empresa">
+      <label>Senha do painel</label>
+      <input type="text" id="senha" placeholder="em branco = sem senha">
+    </div>
+  </div>
+
+</div>
+
+<div class="rodape" id="rodape">
+  <button class="bt bt-laranja" onclick="salvar()">Salvar alterações</button>
+  <span class="aviso" id="aviso"></span>
+</div>
+
+<script>
+const CORES = ['#2a78d6','#eb6834','#1baf7a','#eda100','#e87ba4','#008300','#4a3aa7','#e34948'];
+const CINZA = '#64748b';
+function cor(i){ return i < CORES.length ? CORES[i] : CINZA; }
+const NUM_EMOJI = ['','1️⃣','2️⃣','3️⃣','4️⃣','5️⃣','6️⃣','7️⃣','8️⃣','9️⃣','🔟'];
+function chaves(){ return Object.keys(cfg.setores||{}).sort((a,b)=>Number(a)-Number(b)); }
+const NOMES_DIAS = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+let cfg = null, token = sessionStorage.getItem('tokenRobo') || '';
+
+/* ---------- navegação ---------- */
+document.querySelectorAll('nav button').forEach(b => {
+  b.onclick = () => irPara(b.dataset.vista);
+});
+function irPara(v){
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('ativo', b.dataset.vista === v));
+  document.querySelectorAll('.vista').forEach(s => s.classList.toggle('ativa', s.id === 'v-' + v));
+  document.getElementById('rodape').style.display = (v === 'inicio') ? 'none' : 'flex';
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+/* ---------- login ---------- */
+function pedirSenha(){
+  document.getElementById('login').style.display = 'flex';
+  setTimeout(()=>document.getElementById('senhaLogin').focus(), 100);
+}
+document.getElementById('senhaLogin').addEventListener('keydown', e => { if(e.key==='Enter') entrar(); });
+
+async function entrar(){
+  const senha = document.getElementById('senhaLogin').value;
+  const alvo = document.getElementById('loginErro');
+  try{
+    const r = await (await fetch('/api/entrar',{method:'POST',body:JSON.stringify({senha})})).json();
+    if(r.ok){
+      token = r.token; sessionStorage.setItem('tokenRobo', token);
+      document.getElementById('login').style.display = 'none';
+      document.getElementById('btSair').style.display = 'inline';
+      document.getElementById('senhaLogin').value = '';
+      alvo.textContent = '';
+      carregar();
+    } else { alvo.textContent = r.erro || 'Senha incorreta'; }
+  }catch(e){ alvo.textContent = 'O robô não está rodando.'; }
+}
+function sair(){
+  token=''; sessionStorage.removeItem('tokenRobo'); pedirSenha();
+}
+
+async function buscar(url, opcoes){
+  const o = Object.assign({headers:{}}, opcoes||{});
+  if(token) o.headers['x-token'] = token;
+  const r = await fetch(url, o);
+  if(r.status === 401){ pedirSenha(); return null; }
+  return r.json();
+}
+
+/* ---------- dados ---------- */
+async function carregar(){
+  let r;
+  try { r = await buscar('/api/dados'); }
+  catch(e){
+    faixa('erro','O robô não está rodando. Ligue ele e recarregue esta página.');
+    return;
+  }
+  if(!r) return;
+
+  const primeiraVez = cfg === null;
+  cfg = r.config;
+
+  const nome = cfg.empresa || 'MH3';
+  document.getElementById('marcaEmpresa').textContent = nome;
+  document.getElementById('logoTexto').textContent = nome.slice(0,3).toUpperCase();
+  document.getElementById('heroEtiqueta').textContent = nome + ' · ATENDIMENTO AUTOMÁTICO';
+  document.getElementById('versao').textContent = 'v3';
+  document.getElementById('btSair').style.display = cfg.senha ? 'inline' : 'none';
+
+  desenharTopo(r.estado, cfg);
+  desenharNumeros(r.dados, cfg);
+  desenharEventos(r.dados.eventos || []);
+
+  if (primeiraVez) preencher(cfg);
+}
+
+function faixa(tipo, texto){
+  document.getElementById('faixas').innerHTML =
+    '<div class="faixa faixa-' + tipo + '"><span>' + (tipo==='erro'?'⚠️':'💡') + '</span><span>' + texto + '</span></div>';
+}
+
+function desenharTopo(estado, cfg){
+  const on = estado.conectado;
+  const ativo = cfg.atendimentoAtivo !== false;
+
+  document.getElementById('interruptor').className = 'interruptor' + (ativo ? ' on' : '');
+  document.getElementById('chaveObs').textContent = ativo
+    ? 'O robô está respondendo os clientes sozinho.'
+    : 'O robô está calado. As mensagens chegam, mas ninguém responde.';
+  const selo = document.getElementById('chaveSelo');
+  selo.textContent = ativo ? 'ligado' : 'pausado';
+  selo.className = 'selo ' + (ativo ? 'selo-on' : 'selo-off');
+
+  const situacao = !on ? 'Parado' : (ativo ? 'No ar' : 'Pausado');
+  const obs = !on ? 'sem conexão' : (ativo ? 'conectado ao WhatsApp' : 'pausado no painel');
+  document.getElementById('cSituacao').textContent = situacao;
+  document.getElementById('cSituacaoObs').textContent = obs;
+  const ic = document.getElementById('cSituacaoIcone');
+  ic.textContent = '●';
+  ic.style.background = (on && ativo) ? '#ecfdf5' : (on ? '#fffbeb' : '#fef2f2');
+  ic.style.color = (on && ativo) ? 'var(--bom)' : (on ? '#d97706' : 'var(--ruim)');
+
+  const cardQR = document.getElementById('cardQR');
+  if(!on && estado.qr){
+    document.getElementById('imgQR').src = estado.qr;
+    cardQR.style.display = 'block';
+  } else { cardQR.style.display = 'none'; }
+
+  let html = '';
+  if(!ativo){
+    html += '<div class="faixa faixa-pausado">'
+      + '<span class="pisca" style="font-size:19px">⏸️</span>'
+      + '<span><b>Atendimento pausado</b><br>O robô não está respondendo ninguém. '
+      + 'As mensagens chegam, mas ficam sem resposta.</span>'
+      + '<button class="bt-ligar" onclick="alternar()">Ligar agora</button></div>';
+  }
+  if(!on && estado.ultimoErro){
+    html += '<div class="faixa faixa-erro"><span>⚠️</span><span>' + escapar(estado.ultimoErro) + '</span></div>';
+  } else if(!cfg.senha){
+    html += '<div class="faixa faixa-atencao"><span>💡</span><span>Este painel está sem senha. '
+      + 'Defina uma em <b>Ajustes</b> se outras pessoas usam este computador.</span></div>';
+  }
+  document.getElementById('faixas').innerHTML = html;
+
+  const d = cfg.diasQueAtende || [];
+  document.getElementById('cHorario').textContent =
+    d.length ? (cfg.abre + 'h às ' + cfg.fecha + 'h · ' + d.map(i=>NOMES_DIAS[i]).join(' ')) : 'sem dias marcados';
+}
+
+function desenharNumeros(d, cfg){
+  const ks = chaves();
+  const valores = ks.map(k => d.contadores?.[k] || 0);
+  const max = Math.max(1, ...valores);
+
+  document.getElementById('barras').innerHTML = ks.length ? ks.map((k,i) => {
+    const st = cfg.setores[k] || {};
+    const nome = st.nome || ('Opção ' + k);
+    const desligado = st.ativo === false;
+    return '<div class="barra-linha"' + (desligado ? ' style="opacity:.5"' : '') + '>'
+      + '<span class="barra-nome">' + k + ' · ' + escapar(nome) + (desligado ? ' (off)' : '') + '</span>'
+      + '<span class="trilho"><span class="preenche" style="width:'
+      + Math.round(valores[i]/max*100) + '%;background:' + cor(i) + '"></span></span>'
+      + '<span class="barra-valor">' + valores[i] + '</span></div>';
+  }).join('') : '<div class="vazio">Nenhuma opção cadastrada ainda.</div>';
+
+  document.getElementById('cTotal').textContent = valores.reduce((a,b)=>a+b,0);
+  document.getElementById('cMenus').textContent = d.menus || 0;
+  document.getElementById('cAusencias').textContent = d.ausencias || 0;
+}
+
+function desenharEventos(ev){
+  if(!ev.length){
+    document.getElementById('eventos').innerHTML =
+      '<div class="vazio">Nada ainda. Assim que um cliente escrever, aparece aqui.</div>';
+    return;
+  }
+  const rotulo = {setor:'escolheu setor', menu:'recebeu o menu', ausencia:'fora do horário', aviso:'avisou responsável'};
+  const linhas = ev.slice(0,20).map(e => {
+    const d = new Date(e.quando);
+    const q = d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}) + ' ' +
+              d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+    return '<tr><td>' + q + '</td><td>' + escapar(e.quem || '—') + '</td><td>'
+      + (rotulo[e.tipo] || e.tipo) + (e.detalhe ? ' · <b>' + escapar(e.detalhe) + '</b>' : '') + '</td></tr>';
+  }).join('');
+  document.getElementById('eventos').innerHTML =
+    '<table><thead><tr><th>Quando</th><th>Quem</th><th>O quê</th></tr></thead><tbody>' + linhas + '</tbody></table>';
+}
+
+function preencher(c){
+  const v = (id,val)=>{ document.getElementById(id).value = val ?? ''; };
+  v('abre',c.abre); v('fecha',c.fecha);
+  v('horasMenu',c.horasParaRepetirMenu); v('horasAviso',c.horasSemRepetirAviso);
+  v('menu',c.menu); v('ausencia',c.ausencia);
+  v('empresa',c.empresa); v('senha',c.senha);
+  v('palavras',(c.palavrasMenu||[]).join(', '));
+  document.getElementById('avisar').checked = c.avisarResponsavel !== false;
+
+  document.getElementById('dias').innerHTML = NOMES_DIAS.map((n,i) =>
+    '<label><input type="checkbox" class="dia" value="' + i + '"' +
+    ((c.diasQueAtende||[]).includes(i) ? ' checked' : '') + '>' + n + '</label>').join('');
+
+  desenharSetores();
+}
+
+function desenharSetores(){
+  const ks = chaves();
+  document.getElementById('setores').innerHTML = ks.length ? ks.map((k,i) => {
+    const s = cfg.setores[k] || {};
+    const lig = s.ativo !== false;
+    return '<div class="setor' + (lig ? '' : ' off') + '" data-k="' + k + '" style="border-left-color:' + cor(i) + '">'
+      + '<div class="setor-topo">'
+      +   '<div><h3>Opção ' + k + ' — ' + escapar(s.nome||'sem nome') + '</h3>'
+      +   '<div class="quem">responsável: ' + escapar(s.responsavel||'ninguém') + '</div></div>'
+      +   '<button class="bt-remover" onclick="removerSetor(\'' + k + '\')">Remover</button>'
+      + '</div>'
+      + '<div class="check" style="margin:8px 0 6px"><input type="checkbox" id="ativo'+k+'"'+(lig?' checked':'')+'>'
+      + '<label for="ativo'+k+'" style="margin:0"><b>Opção ativa</b> — desmarcada, o robô ignora quem digitar '
+      + k + '.</label></div>'
+      + '<div class="tres">'
+      + '<div><label>Emoji</label><input type="text" id="emoji'+k+'" value="'+escapar(s.emoji||'')+'" maxlength="4"></div>'
+      + '<div><label>Nome do setor</label><input type="text" id="nome'+k+'" value="'+escapar(s.nome||'')+'"></div>'
+      + '<div><label>Responsável</label><input type="text" id="resp'+k+'" value="'+escapar(s.responsavel||'')+'"></div>'
+      + '</div>'
+      + '<label>Descrição curta <span style="font-weight:500;color:var(--tinta-3)">— aparece no menu</span></label>'
+      + '<input type="text" id="desc'+k+'" value="'+escapar(s.descricao||'')+'" placeholder="Orçamentos, preços e pedidos">'
+      + '<label>WhatsApp do responsável (55 + DDD + número)</label>'
+      + '<input type="text" id="num'+k+'" value="'+escapar(s.numero||'')+'" placeholder="5531999999999">'
+      + '<label>Resposta ao cliente <span style="font-weight:500;color:var(--tinta-3)">'
+      + '— use <b>{link}</b>, <b>{saudacao}</b>, <b>{nome}</b> e <b>{empresa}</b></span></label>'
+      + '<textarea id="resposta'+k+'">'+escapar(s.resposta||'')+'</textarea>'
+      + '<div class="check"><input type="checkbox" id="link'+k+'"'+(s.mandarContatoParaCliente?' checked':'')+'>'
+      + '<label for="link'+k+'" style="margin:0">Acrescentar o link do responsável no fim da mensagem '
+      + '<i>(deixe desmarcado se você já escreveu o link ou o {link} no texto acima)</i></label></div>'
+      + '</div>';
+  }).join('') : '<div class="vazio">Nenhuma opção ainda. Use o botão abaixo para criar a primeira.</div>';
+}
+
+// Le o que esta na tela agora, sem precisar salvar
+function lerSetores(){
+  const p = id => (document.getElementById(id) || {}).value ?? '';
+  const marcado = id => { const e = document.getElementById(id); return e ? e.checked : false; };
+  const fora = {};
+  document.querySelectorAll('#setores .setor').forEach(el => {
+    const k = el.dataset.k;
+    fora[k] = {
+      ativo: marcado('ativo'+k),
+      nome: p('nome'+k),
+      emoji: p('emoji'+k),
+      descricao: p('desc'+k),
+      responsavel: p('resp'+k),
+      numero: p('num'+k).replace(/\D/g,''),
+      resposta: p('resposta'+k),
+      mandarContatoParaCliente: marcado('link'+k),
+    };
+  });
+  return fora;
+}
+
+function adicionarSetor(){
+  cfg.setores = lerSetores();
+  const ks = Object.keys(cfg.setores).map(Number);
+  const nova = String(ks.length ? Math.max(...ks) + 1 : 1);
+  cfg.setores[nova] = {
+    ativo: true, nome: 'NOVO SETOR', emoji: '📌', descricao: '',
+    responsavel: '', numero: '', mandarContatoParaCliente: false,
+    resposta: '✅ *NOVO SETOR*\n\nVocê vai falar com nossa equipe.\n\n'
+      + '👇 *Clique no link abaixo*\n{link}\n\n'
+      + '_A conversa abre direto, sem precisar salvar o contato._',
+  };
+  desenharSetores();
+  const el = document.querySelector('#setores .setor[data-k="' + nova + '"]');
+  if (el) el.scrollIntoView({behavior:'smooth', block:'center'});
+  recado('Opção ' + nova + ' criada. Preencha e salve.');
+}
+
+function removerSetor(k){
+  const nome = (cfg.setores[k] || {}).nome || ('Opção ' + k);
+  if(!confirm('Remover a opção ' + k + ' (' + nome + ')?\n\nO robô deixa de responder quem digitar ' + k + '.')) return;
+  cfg.setores = lerSetores();
+  delete cfg.setores[k];
+  desenharSetores();
+  recado('Opção ' + k + ' removida. Não esqueça de salvar e de refazer o menu.');
+}
+
+function recado(txt){
+  const a = document.getElementById('aviso');
+  a.className = 'aviso'; a.textContent = txt;
+  setTimeout(()=>{ if(a.textContent===txt) a.textContent=''; }, 5000);
+}
+
+// Monta o texto do menu a partir dos setores ativos
+function montarMenu(){
+  const atuais = lerSetores();
+  const usar = Object.keys(atuais).length ? atuais : (cfg.setores || {});
+  const ks = Object.keys(usar).sort((a,b)=>Number(a)-Number(b)).filter(k => usar[k].ativo !== false);
+  if(!ks.length){ recado('Não há opção ativa para montar o menu.'); return; }
+
+  const empresa = (document.getElementById('empresa').value || cfg.empresa || 'MH3');
+  let t = '*' + empresa + '* 👋\n_Atendimento automático_\n\n';
+  t += 'Olá! Como podemos te ajudar hoje?\nÉ só digitar o *número* da opção:\n\n';
+  ks.forEach(k => {
+    const st = usar[k];
+    const n = Number(k);
+    const marca = (n >= 1 && n <= 10) ? NUM_EMOJI[n] : (k + '.');
+    t += '*' + marca + ' ' + (st.nome || ('OPÇÃO ' + k)).toUpperCase() + '*';
+    if (st.emoji || st.descricao) {
+      t += '\n' + (st.emoji ? st.emoji + ' ' : '') + (st.descricao ? '_' + st.descricao + '_' : '');
+    }
+    t += '\n\n';
+  });
+  const abre = document.getElementById('abre').value, fecha = document.getElementById('fecha').value;
+  t += '━━━━━━━━━━━━━\n🕗 Seg a Sex · ' + abre + 'h às ' + fecha + 'h';
+
+  document.getElementById('menu').value = t;
+  irPara('mensagens');
+  recado('Menu montado com ' + ks.length + ' opções. Confira e salve.');
+}
+
+function escapar(t){
+  return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+async function salvar(){
+  const p = id => document.getElementById(id).value;
+  const setores = lerSetores();
+  const novo = {
+    empresa: p('empresa') || 'MH3',
+    senha: p('senha'),
+    abre: Number(p('abre')), fecha: Number(p('fecha')),
+    diasQueAtende: [...document.querySelectorAll('.dia:checked')].map(e=>Number(e.value)),
+    horasParaRepetirMenu: Number(p('horasMenu')),
+    horasSemRepetirAviso: Number(p('horasAviso')),
+    avisarResponsavel: document.getElementById('avisar').checked,
+    palavrasMenu: p('palavras').split(',').map(x=>x.trim()).filter(Boolean),
+    menu: p('menu'), ausencia: p('ausencia'), setores,
+  };
+
+  const aviso = document.getElementById('aviso');
+  try{
+    const r = await buscar('/api/config',{method:'POST',body:JSON.stringify(novo)});
+    if(r && r.ok){
+      aviso.className='aviso ok'; aviso.textContent='Salvo. Já está valendo.';
+      cfg = novo; preencher(novo); carregar();
+    } else if(r){
+      aviso.className='aviso erro'; aviso.textContent='Não salvou: ' + (r.erro||'erro');
+    }
+  }catch(e){
+    aviso.className='aviso erro'; aviso.textContent='O robô não está rodando.';
+  }
+  setTimeout(()=>{aviso.textContent='';},4000);
+}
+
+async function alternar(){
+  const r = await buscar('/api/alternar',{method:'POST'});
+  if(r && r.ok){ cfg.atendimentoAtivo = r.atendimentoAtivo; carregar(); }
+}
+
+async function zerar(){
+  if(!confirm('Zerar todos os contadores e o histórico? Não dá para desfazer.')) return;
+  await buscar('/api/zerar',{method:'POST'});
+  carregar();
+}
+
+async function gerarNovoQR(){
+  if(!confirm('Gerar um novo QR Code? A conexão atual do WhatsApp será encerrada, mas todas as configurações e dados do robô serão preservados.')) return;
+  const botao = document.getElementById('btNovoQR');
+  botao.disabled = true;
+  botao.textContent = 'Preparando QR Code...';
+  faixa('atencao','A sessão anterior está sendo guardada. Aguarde o novo QR Code aparecer nesta tela.');
+  try{
+    const r = await buscar('/api/nova-sessao',{method:'POST'});
+    if(!r || !r.ok) throw new Error((r && r.erro) || 'Não foi possível iniciar.');
+    let tentativas = 0;
+    const aguardar = setInterval(async()=>{
+      tentativas++;
+      await carregar();
+      const qrVisivel = document.getElementById('cardQR').style.display !== 'none';
+      if(qrVisivel || tentativas >= 30){
+        clearInterval(aguardar);
+        botao.disabled = false;
+        botao.textContent = 'Gerar novo QR Code';
+        if(!qrVisivel) faixa('erro','O QR Code demorou para aparecer. Aguarde alguns segundos e recarregue a página.');
+      }
+    },1000);
+  }catch(e){
+    botao.disabled = false;
+    botao.textContent = 'Gerar novo QR Code';
+    faixa('erro',e.message || 'Não foi possível gerar o QR Code.');
+  }
+}
+
+carregar();
+setInterval(carregar, 5000);
+</script>
+
+<!-- MH3_REPARO_ASSISTIDO_V1: botao de reparo sem alterar os elementos existentes -->
+<script>
+(function () {
+  function inserirBotaoReparo() {
+    if (document.getElementById('mh3-reparar-conexao')) return;
+    const botaoQR = Array.from(document.querySelectorAll('button')).find(function(b) {
+      return /Gerar novo QR Code/i.test(b.textContent || '');
+    });
+    if (!botaoQR) return;
+    const botao = botaoQR.cloneNode(false);
+    botao.id = 'mh3-reparar-conexao';
+    botao.removeAttribute('onclick');
+    botao.classList.remove('danger');
+    botao.textContent = '🔧 Reparar conexão';
+    botao.title = 'Reinicia a conexão sem excluir a sessão ou configurações.';
+    botaoQR.parentNode.insertBefore(botao, botaoQR);
+    botao.addEventListener('click', async function(evt) {
+      evt.preventDefault();
+      if (!window.confirm('Reparar a conexão do Robô MH3 agora? A sessão e as configurações serão preservadas.')) return;
+      botao.disabled = true;
+      const antes = botao.textContent;
+      botao.textContent = 'Reparando...';
+      try {
+        let resultado;
+        if (typeof api === 'function') {
+          resultado = await api('/api/reparar-conexao', { method: 'POST' });
+        } else {
+          const resposta = await fetch('/api/reparar-conexao', { method: 'POST', headers: { 'x-token': (typeof token !== 'undefined' ? token : '') } });
+          resultado = await resposta.json();
+          if (!resposta.ok || resultado.ok === false) throw Error(resultado.erro || 'Falha no reparo');
+        }
+        if (typeof aviso === 'function') aviso(resultado.mensagem || 'Reparo iniciado');
+        else window.alert(resultado.mensagem || 'Reparo iniciado');
+        setTimeout(function() { if (typeof atualizar === 'function') atualizar(); }, 3500);
+      } catch (e) {
+        if (typeof aviso === 'function') aviso('Reparo: ' + e.message, true);
+        else window.alert('Reparo: ' + e.message);
+      } finally {
+        botao.disabled = false;
+        botao.textContent = antes;
+      }
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', inserirBotaoReparo);
+  else inserirBotaoReparo();
+})();
+</script>
+<!-- FIM MH3_REPARO_ASSISTIDO_V1 -->
+</body>
+</html>
